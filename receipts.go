@@ -125,6 +125,12 @@ type ReceiptItem struct {
 	ExciseLabels []string `json:"excise_labels,omitempty"`
 	// Comment — примітка до позиції.
 	Comment string `json:"comment,omitempty"`
+	// IMEI — IMEI телефонів позиції: по 15 цифр із правильною контрольною
+	// цифрою, без повторів, не більше 100. Дозволені лише з UKTZED
+	// 8517130000 або 8517140000 і цілою Quantity; значень має бути не менше
+	// за Quantity (телефон із двома SIM-картками має два IMEI). Інакше —
+	// 422. Сервіс друкує їх у чеку, але до ДПС не надсилає.
+	IMEI []string `json:"imei,omitempty"`
 }
 
 // Discount — знижка на позицію.
@@ -165,8 +171,8 @@ type CardDetails struct {
 	DeviceID          string `json:"device_id,omitempty"`   // ідентифікатор платіжного пристрою
 	EPZDetails        string `json:"epz_details,omitempty"` // замаскований номер картки
 	AuthCode          string `json:"auth_code,omitempty"`   // код авторизації
-	// Commission — комісія еквайра, яку платить платник; у звичайному
-	// продажу лишається порожньою.
+	// Commission — комісія еквайра, яку еквайр утримав з держателя картки
+	// за цією оплатою; у звичайному продажу лишається порожньою.
 	Commission Amount `json:"commission,omitempty"`
 }
 

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -204,6 +205,9 @@ func TestReceiptReturnBody(t *testing.T) {
 		Items: []ReceiptItem{{
 			Name: "Кава", Quantity: "0.750", Price: "65.00",
 			Discount: &Discount{Sum: "5.00", Percent: "10"},
+		}, {
+			Name: "Смартфон", Quantity: "1", Price: "9999.00", UKTZED: "8517130000",
+			IMEI: []string{"490154203237518", "356938035643809"},
 		}},
 		Payments: []Payment{{
 			Type: PaymentCard, Sum: "60.00", Means: "ПЕРЕКАЗ З КАРТКИ",
@@ -218,6 +222,7 @@ func TestReceiptReturnBody(t *testing.T) {
 		`"sold_at":"2026-09-03T18:11:00Z"`,
 		`"original":{"fiscal_number":"7466800082","date":"2026-09-01"}`,
 		`"discount":{"sum":"5.00","percent":"10"}`,
+		`"uktzed":"8517130000","imei":["490154203237518","356938035643809"]`,
 		`"card":{"transaction_date":"2026-09-03T18:10:00Z","auth_code":"123456"}`,
 		`"rounding_step":"0.10"`,
 	} {
@@ -446,7 +451,8 @@ func TestOfflineAbandonResult(t *testing.T) {
 func TestBillingUsage(t *testing.T) {
 	c, reqs := stub(t, 200, `{"balance":"150000.0000","soft_limit":"0.0000","blocked":false,
 		"period":{"from":"2026-07-01","to":"2026-08-01"},"receipts":1200,"charged":"60000.0000",
-		"tariff":{"plan_id":"p1","price_per_receipt":"50.0000"}}`)
+		"tariff":{"plan_id":"p1","price_per_receipt":"50.0000",
+			"price_tiers":[{"above_receipts":1000,"price":"40.0000"},{"above_receipts":5000,"price":"30.0000"}]}}`)
 	u, err := c.Billing.Usage(context.Background(), &UsageParams{From: "2026-07-01", To: DateOf(time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC))})
 	if err != nil {
 		t.Fatal(err)
@@ -455,9 +461,12 @@ func TestBillingUsage(t *testing.T) {
 	if u.Balance != "150000.0000" || u.Receipts != 1200 || u.Tariff.PricePerReceipt != "50.0000" || u.Period.To != "2026-08-01" {
 		t.Errorf("usage = %+v", u)
 	}
+	if want := []PriceTier{{1000, "40.0000"}, {5000, "30.0000"}}; !slices.Equal(u.Tariff.PriceTiers, want) {
+		t.Errorf("price tiers = %+v, want %+v", u.Tariff.PriceTiers, want)
+	}
 
 	c, reqs = stub(t, 200, `{"balance":"0","soft_limit":"0","blocked":true,"period":{"from":"2026-10-01","to":"2026-11-01"},
-		"receipts":0,"charged":"0","tariff":{"plan_id":"p1","price_per_receipt":"50"}}`)
+		"receipts":0,"charged":"0","tariff":{"plan_id":"p1","price_per_receipt":"50","price_tiers":[]}}`)
 	if _, err := c.Billing.Usage(context.Background(), nil); err != nil {
 		t.Fatal(err)
 	}

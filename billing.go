@@ -45,8 +45,22 @@ type BillingPeriod struct {
 
 // Tariff — тариф, за яким рахували.
 type Tariff struct {
-	PlanID          string  `json:"plan_id"`
+	PlanID string `json:"plan_id"`
+	// PricePerReceipt — ціна чека до першого порога з PriceTiers.
 	PricePerReceipt Kopecks `json:"price_per_receipt"`
+	// PriceTiers — ціни чека за обсягом, від найменшого порога. Чеки кожної
+	// каси рахуються окремо за календарний місяць за київським часом.
+	// Порожній — одна ціна для всіх чеків.
+	PriceTiers []PriceTier `json:"price_tiers"`
+}
+
+// PriceTier — ціна чека понад порогову кількість чеків каси за місяць.
+type PriceTier struct {
+	// AboveReceipts — поріг: ціна діє для чеків каси, номер яких у місяці
+	// більший за нього.
+	AboveReceipts int `json:"above_receipts"`
+	// Price — ціна одного такого чека.
+	Price Kopecks `json:"price"`
 }
 
 // Usage повертає передплачений баланс і підсумок тарифікації за період;

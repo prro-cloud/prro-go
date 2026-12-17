@@ -492,6 +492,7 @@ func TestContractSchemas(t *testing.T) {
 		{schema("BillingUsage"), BillingUsage{}, nil},
 		{schema("BillingUsage", "properties", "period"), BillingPeriod{}, nil},
 		{schema("BillingUsage", "properties", "tariff"), Tariff{}, nil},
+		{schema("PriceTier"), PriceTier{}, nil},
 		{schema("Invoice"), Invoice{}, nil},
 		{schema("DPSPulse"), DPSStatus{}, nil},
 		{schema("DPSPulse", "properties", "tunables"), DPSTunables{}, nil},
