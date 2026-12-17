@@ -101,7 +101,7 @@ info:
     невідоме поле на будь-якому рівні. Заголовок відповіді X-Unknown-Fields
     містить шляхи всіх невідомих полів через кому. Приклад: discount,
     items[0].unit. Заголовка немає, якщо невідомих полів немає.
-  version: 0.10.0
+  version: 0.12.0
 
 paths:
   /v1/version:
@@ -2070,6 +2070,25 @@ components:
           items: { type: string }
           description: Коди акцизних марок.
         comment: { type: string, description: "Примітка до позиції." }
+        # IMEI is the requisite the Minfin draft of 29.09.2026 adds to
+        # Положення № 13 (ФКЧ-1/ФКЧ-2, рядок 11). check01.xsd has no element
+        # for it yet, so the service keeps it on the document and prints it
+        # without sending it to ДПС; once ДПС publishes a schema that carries
+        # it, the same field starts reaching the XML and this text changes.
+        imei:
+          type: array
+          maxItems: 100
+          uniqueItems: true
+          items: { type: string, pattern: "^[0-9]{15}$" }
+          examples: [["490154203237518", "356938035643809"]]
+          description: >-
+            IMEI телефонів позиції. Кожне значення має 15 цифр і правильну
+            контрольну цифру. Поле дозволене лише разом з uktzed 8517130000
+            або 8517140000. quantity має бути цілим числом. Кількість значень
+            має бути не меншою за quantity: кожен телефон має свій IMEI, а
+            телефон із двома SIM-картками має два. Сервіс друкує кожне
+            значення в чеку окремим рядком «IMEI». Сервіс не надсилає це поле
+            до ДПС. Якщо правило не виконано, сервіс відповідає 422.
 
     # Why one field and not the DPS pair PAYFORMCD/PAYFORMNM: carrying the
     # code and the name separately lets a caller send code 0 (cash) named
@@ -2141,8 +2160,8 @@ components:
             commission:
               type: string
               description: >-
-                Сума комісії еквайра за цією оплатою: рядок 14 форми ФКЧ-1, «у
-                разі наявності».
+                Сума комісії еквайра, яку еквайр утримав з держателя картки за
+                цією оплатою. Поле є лише тоді, коли таку комісію утримано.
 
 
                 Для звичайного продажу поле порожнє. Поле заповнюють, лише коли
@@ -2560,10 +2579,33 @@ components:
         tariff:
           description: Тариф, за яким сервіс тарифікував чеки.
           type: object
-          required: [plan_id, price_per_receipt]
+          required: [plan_id, price_per_receipt, price_tiers]
           properties:
             plan_id: { type: string, format: uuid, description: "Ідентифікатор тарифного плану." }
-            price_per_receipt: { $ref: "#/components/schemas/Money" }
+            price_per_receipt:
+              allOf:
+                - $ref: "#/components/schemas/Money"
+              description: Ціна чека до першого порога з price_tiers.
+            price_tiers:
+              type: array
+              description: >-
+                Ціни чека за обсягом, від найменшого порога. Сервіс рахує чеки
+                кожної каси окремо за календарний місяць за київським часом.
+                Порожній масив означає одну ціну для всіх чеків.
+              items: { $ref: "#/components/schemas/PriceTier" }
+
+    PriceTier:
+      description: Ціна чека понад порогову кількість чеків каси за місяць.
+      type: object
+      required: [above_receipts, price]
+      properties:
+        above_receipts:
+          type: integer
+          format: int32
+          minimum: 1
+          description: >-
+            Порог. Ціна діє для чеків каси, номер яких у місяці більший за порог.
+        price: { $ref: "#/components/schemas/Money" }
 
     Invoice:
       description: Рахунок за один розрахунковий період.

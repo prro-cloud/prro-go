@@ -6,6 +6,30 @@
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-17
+
+Контракт API 0.12.0.
+
+### Додано
+
+- `ReceiptItem.IMEI` — IMEI телефонів позиції. Дозволені лише з `UKTZED`
+  8517130000 або 8517140000 і цілою кількістю; значень має бути не менше за
+  кількість, інакше сервіс відповідає 422. Сервіс друкує їх у чеку, але до
+  ДПС не надсилає. Сервер до 0.12.0 поле ігнорує.
+- `Tariff.PriceTiers` (`[]prro.PriceTier`) — ціни чека за обсягом: кожна діє
+  для чеків каси понад поріг `AboveReceipts` за календарний місяць.
+  `Tariff.PricePerReceipt` тепер — ціна до першого порога. Сервер до 0.11.0
+  поля не надсилає, і воно читається як `nil`.
+
+### Змінено
+
+- `Tariff` і `BillingUsage` містять зріз, тож більше не порівнюються через
+  `==`.
+
+### Документація
+
+- `CardDetails.Commission` — комісія, яку еквайр утримав з держателя картки.
+
 ## [0.4.0] — 2026-10-31
 
 Контракт API 0.10.0.
@@ -123,7 +147,8 @@
   `http.Handler`.
 - Тести відповідності контракту OpenAPI.
 
-[Unreleased]: https://github.com/prro-cloud/prro-go/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/prro-cloud/prro-go/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/prro-cloud/prro-go/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/prro-cloud/prro-go/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/prro-cloud/prro-go/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/prro-cloud/prro-go/compare/v0.1.1...v0.2.0
